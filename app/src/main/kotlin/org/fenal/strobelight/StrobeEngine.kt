@@ -8,6 +8,15 @@ import java.util.concurrent.locks.LockSupport
 
 data class StrobeReading(val measuredHz: Double?, val jitterRangeHz: ClosedFloatingPointRange<Double>?)
 
+/**
+ * Scale the predicted call latency by how much we trust that prediction (an erratic recent
+ * history applies little to no correction, a consistent one applies up to the full amount), and
+ * never correct by more than half the half-period itself (so correction can't eat the entire
+ * sleep budget and degenerate into an uncontrolled spin at tiny half-periods).
+ */
+fun correctionNanos(predictedLatencyNanos: Long, confidence: Double, halfPeriodNanos: Long): Long =
+    (predictedLatencyNanos * confidence).toLong().coerceAtMost(halfPeriodNanos / 2)
+
 class StrobeEngine(
     private val cameraManager: CameraManager,
     private val cameraId: String,
@@ -47,6 +56,7 @@ class StrobeEngine(
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)
 
         val tracker = MeasuredFrequencyTracker()
+        val latencyPredictor = LatencyPredictor()
         val uiUpdateIntervalNanos = 200_000_000L
         var lastUiUpdateNanos = 0L
 
@@ -61,24 +71,29 @@ class StrobeEngine(
                 anchor.retarget(System.nanoTime(), appliedHalfPeriodNanos)
             }
 
+            val onCallStart = System.nanoTime()
             if (!safeSetTorch(true)) {
                 onError()
                 return
             }
             val now = System.nanoTime()
+            latencyPredictor.record(now - onCallStart)
             tracker.recordCycleStart(now)
             if (now - lastUiUpdateNanos >= uiUpdateIntervalNanos) {
                 lastUiUpdateNanos = now
                 onReading(StrobeReading(tracker.measuredHz(), tracker.jitterRangeHz()))
             }
-            sleepUntil(anchor.next(now))
+            sleepUntil(anchor.next(now) - correctionNanos(latencyPredictor.predictedNanos(), latencyPredictor.confidence(), appliedHalfPeriodNanos))
             if (generation.get() != myGeneration) break
 
+            val offCallStart = System.nanoTime()
             if (!safeSetTorch(false)) {
                 onError()
                 return
             }
-            sleepUntil(anchor.next(System.nanoTime()))
+            val offNow = System.nanoTime()
+            latencyPredictor.record(offNow - offCallStart)
+            sleepUntil(anchor.next(offNow) - correctionNanos(latencyPredictor.predictedNanos(), latencyPredictor.confidence(), appliedHalfPeriodNanos))
         }
 
         safeSetTorch(false)
