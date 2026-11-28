@@ -6,7 +6,7 @@
 
 **Architecture:** The frequency math, the drift-free toggle scheduling, and the measured-rate calculation are each pure Kotlin with no Android dependency, so they get real JUnit tests. The camera/thread plumbing that actually drives the torch (`StrobeEngine`) composes those pure pieces but can't be meaningfully unit-tested without Android framework or hardware, so it's verified by compiling + manual on-device check. The UI is a single stateless Composable screen fed by a small UI-state holder in `MainActivity`; orientation is locked to portrait so there's no configuration-change/retained-state problem to solve.
 
-**Tech Stack:** Kotlin 2.4.21, Jetpack Compose (Compose BOM 2026.09.00), AGP 9.6.0, Gradle 9.9.3, Camera2 (`android.hardware.camera2`), JUnit4 for unit tests.
+**Tech Stack:** Kotlin 2.4.21, Jetpack Compose (Compose BOM 2026.11.01), AGP 9.5.3, Gradle 9.9.3, Camera2 (`android.hardware.camera2`), JUnit4 for unit tests.
 
 **Spec:** The design doc is the conversation itself (short-form design per superpowers:brainstorming, approved by the human partner); there is no separate spec file.
 
@@ -15,7 +15,7 @@
 - New repo at `~/dev/gh/strobe-light`, standalone — no dependency on Simple-Commons, no jitpack.
 - `applicationId` / root package: `org.fenal.strobelight`.
 - `minSdk = 26`, `compileSdk = 36`, `targetSdk = 36`.
-- Build tool versions: Gradle `9.9.3`, AGP `9.6.0` (built-in Kotlin, no separate `org.jetbrains.kotlin.android` plugin), Kotlin `2.4.21` via `org.jetbrains.kotlin.plugin.compose` for the Compose compiler, Compose BOM `androidx.compose:compose-bom:2026.09.00`, `androidx.activity:activity-compose:1.13.0`.
+- Build tool versions: Gradle `9.9.3`, AGP `9.5.3` (built-in Kotlin, no separate `org.jetbrains.kotlin.android` plugin), Kotlin `2.4.21` via `org.jetbrains.kotlin.plugin.compose` for the Compose compiler, Compose BOM `androidx.compose:compose-bom:2026.11.01`, `androidx.activity:activity-compose:1.13.0`.
 - Local build environment: JDK 17 at `/tmp/jdk17`, Android SDK at `/tmp/android-sdk` (already has `platform-tools` and `build-tools;34.0.0`/`33.0.1`; this plan's Task 1 adds `platforms;android-36` and `build-tools;36.0.0`). `local.properties` must point `sdk.dir` at `/tmp/android-sdk`.
 - Verification commands used throughout: `JAVA_HOME=/tmp/jdk17 ./gradlew test --console=plain` (unit tests) and `JAVA_HOME=/tmp/jdk17 ./gradlew assembleDebug --console=plain` (full build).
 - Orientation locked to portrait (`android:screenOrientation="portrait"` on the single activity) — this is the deliberate simplification that avoids needing a `ViewModel`/retained-state layer for the engine object.
@@ -47,7 +47,7 @@
 Run: `JAVA_HOME=/tmp/jdk17 /tmp/android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/tmp/android-sdk "platforms;android-36" "build-tools;36.0.0"`
 
 - [ ] **Step 2: Write `settings.gradle.kts`** — `pluginManagement { repositories { gradlePluginPortal(); google(); mavenCentral() } }`, `dependencyResolutionManagement { repositories { google(); mavenCentral() } }` (no jitpack), `rootProject.name = "strobe-light"`, `include(":app")`.
-- [ ] **Step 3: Write `gradle/libs.versions.toml`** with `[versions]` for `kotlin = "2.4.21"`, `agp = "9.6.0"`, `composeBom = "2026.09.00"`, `activityCompose = "1.13.0"`; `[libraries]` `compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }`, `compose-ui`, `compose-ui-tooling-preview`, `compose-material3` (no version — BOM-managed), `activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }`, `core-ktx = { module = "androidx.core:core-ktx", version = "1.15.0" }`, `junit = { module = "junit:junit", version = "4.13.2" }`; `[plugins]` `android-application = { id = "com.android.application", version.ref = "agp" }`, `kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }`.
+- [ ] **Step 3: Write `gradle/libs.versions.toml`** with `[versions]` for `kotlin = "2.4.21"`, `agp = "9.5.3"`, `composeBom = "2026.11.01"`, `activityCompose = "1.13.0"`; `[libraries]` `compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }`, `compose-ui`, `compose-ui-tooling-preview`, `compose-material3` (no version — BOM-managed), `activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }`, `core-ktx = { module = "androidx.core:core-ktx", version = "1.19.1" }`, `junit = { module = "junit:junit", version = "4.13.2" }`; `[plugins]` `android-application = { id = "com.android.application", version.ref = "agp" }`, `kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }`.
 - [ ] **Step 4: Write root `build.gradle.kts`** applying `alias(libs.plugins.android.application) apply false` and `alias(libs.plugins.kotlin.compose) apply false`.
 - [ ] **Step 5: Write `gradle.properties`** with `android.useAndroidX=true`, `org.gradle.jvmargs=-Xmx2g`.
 - [ ] **Step 6: Write `.gitignore`** covering `.gradle/`, `build/`, `local.properties`, `.idea/`, `*.iml`.
