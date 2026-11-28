@@ -42,6 +42,9 @@ class LatencyPredictor(private val minSamples: Int = 8, private val windowNanos:
         return (1.0 - relativeSpread).coerceIn(0.0, 1.0)
     }
 
+    /** Snapshot of the current window's raw latencies, in the order they were recorded. */
+    val historyNanos: List<Long> get() = samples.map { it.latencyNanos }
+
     private fun median(values: List<Long>): Long {
         val sorted = values.sorted()
         return sorted[sorted.size / 2]

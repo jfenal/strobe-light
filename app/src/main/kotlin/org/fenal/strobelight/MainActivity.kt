@@ -7,6 +7,8 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.os.Bundle
 import android.view.WindowManager
+import java.io.File
+import java.io.IOException
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -51,6 +53,10 @@ class MainActivity : ComponentActivity() {
             var jitterRangeHz by remember { mutableStateOf<ClosedFloatingPointRange<Double>?>(null) }
             var isRunning by remember { mutableStateOf(false) }
             var cameraError by remember { mutableStateOf(false) }
+            var liveReadoutEnabled by rememberSaveable { mutableStateOf(true) }
+            var runStats by remember { mutableStateOf(RunStats()) }
+            var latencyHistoryMs by remember { mutableStateOf<List<Double>>(emptyList()) }
+            var lastRunSummary by remember { mutableStateOf<String?>(null) }
             val systemDarkTheme = isSystemInDarkTheme()
             var isDarkTheme by rememberSaveable { mutableStateOf(systemDarkTheme) }
             var permissionGranted by remember {
@@ -71,8 +77,12 @@ class MainActivity : ComponentActivity() {
                         cameraManager = cameraManager,
                         cameraId = id,
                         onReading = { reading ->
-                            measuredHz = reading.measuredHz
-                            jitterRangeHz = reading.jitterRangeHz
+                            reading.measuredHz?.let { runStats.record(it) }
+                            if (liveReadoutEnabled) {
+                                measuredHz = reading.measuredHz
+                                jitterRangeHz = reading.jitterRangeHz
+                                latencyHistoryMs = reading.latencyHistoryNanos.map { it / 1_000_000.0 }
+                            }
                         },
                         onError = {
                             cameraError = true
@@ -115,6 +125,10 @@ class MainActivity : ComponentActivity() {
                         torchAvailable = cameraId != null,
                         cameraError = cameraError,
                         isDarkTheme = isDarkTheme,
+                        liveReadoutEnabled = liveReadoutEnabled,
+                        recentHistory = runStats.history,
+                        latencyHistoryMs = latencyHistoryMs,
+                        lastRunSummary = lastRunSummary,
                     ),
                     onUnitsChange = { newUnits ->
                         unitsHz = newUnits
@@ -139,8 +153,20 @@ class MainActivity : ComponentActivity() {
                             strobeEngine?.stop()
                             isRunning = false
                             setKeepScreenOn(false)
+                            val targetHz = unitsHz + hundredthsHz / 100.0
+                            lastRunSummary = buildString {
+                                append("Last run: ")
+                                append(runStats.averageHz?.let { "avg %.2f Hz".format(it) } ?: "no data")
+                                runStats.minimumHz?.let { append(", min %.2f".format(it)) }
+                                runStats.maximumHz?.let { append(", max %.2f".format(it)) }
+                                append(" (${runStats.readingCount} readings)")
+                            }
+                            persistRunReport(targetHz, runStats)
                         } else {
                             cameraError = false
+                            runStats = RunStats()
+                            latencyHistoryMs = emptyList()
+                            lastRunSummary = null
                             strobeEngine?.start(TargetFrequency(unitsHz, hundredthsHz))
                             isRunning = true
                             setKeepScreenOn(true)
@@ -148,8 +174,19 @@ class MainActivity : ComponentActivity() {
                     },
                     onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) },
                     onToggleTheme = { isDarkTheme = !isDarkTheme },
+                    onToggleLiveReadout = { liveReadoutEnabled = !liveReadoutEnabled },
                 )
             }
+        }
+    }
+
+    private fun persistRunReport(targetHz: Double, stats: RunStats) {
+        try {
+            val dir = getExternalFilesDir(null) ?: return
+            val file = File(dir, "strobe_run_${System.currentTimeMillis()}.csv")
+            file.writeText(formatRunReport(targetHz, stats))
+        } catch (e: IOException) {
+            // Best-effort — a failed save shouldn't block stopping the strobe.
         }
     }
 

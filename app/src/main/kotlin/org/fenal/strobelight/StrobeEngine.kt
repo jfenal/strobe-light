@@ -6,7 +6,11 @@ import android.os.Process
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.LockSupport
 
-data class StrobeReading(val measuredHz: Double?, val jitterRangeHz: ClosedFloatingPointRange<Double>?)
+data class StrobeReading(
+    val measuredHz: Double?,
+    val jitterRangeHz: ClosedFloatingPointRange<Double>?,
+    val latencyHistoryNanos: List<Long>,
+)
 
 /**
  * Scale the predicted call latency by how much we trust that prediction (an erratic recent
@@ -81,7 +85,7 @@ class StrobeEngine(
             tracker.recordCycleStart(now)
             if (now - lastUiUpdateNanos >= uiUpdateIntervalNanos) {
                 lastUiUpdateNanos = now
-                onReading(StrobeReading(tracker.measuredHz(), tracker.jitterRangeHz()))
+                onReading(StrobeReading(tracker.measuredHz(), tracker.jitterRangeHz(), latencyPredictor.historyNanos))
             }
             sleepUntil(anchor.next(now) - correctionNanos(latencyPredictor.predictedNanos(), latencyPredictor.confidence(), appliedHalfPeriodNanos))
             if (generation.get() != myGeneration) break

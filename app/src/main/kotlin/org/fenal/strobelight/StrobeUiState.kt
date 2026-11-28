@@ -11,4 +11,8 @@ data class StrobeUiState(
     val torchAvailable: Boolean,
     val cameraError: Boolean,
     val isDarkTheme: Boolean,
+    val liveReadoutEnabled: Boolean,
+    val recentHistory: List<Double>,
+    val latencyHistoryMs: List<Double>,
+    val lastRunSummary: String?,
 )

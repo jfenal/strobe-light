@@ -89,4 +89,12 @@ class LatencyPredictorTest {
         predictor.record(atNanos = 20L, latencyNanos = 20L)
         assertEquals(0.0, predictor.confidence(), 0.001)
     }
+
+    @Test
+    fun `historyNanos exposes the current window in insertion order`() {
+        val predictor = LatencyPredictor(minSamples = 2, windowNanos = 1000L)
+        predictor.record(atNanos = 0L, latencyNanos = 5L)
+        predictor.record(atNanos = 10L, latencyNanos = 7L)
+        assertEquals(listOf(5L, 7L), predictor.historyNanos)
+    }
 }
