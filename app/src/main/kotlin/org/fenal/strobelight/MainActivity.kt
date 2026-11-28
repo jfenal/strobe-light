@@ -57,6 +57,9 @@ class MainActivity : ComponentActivity() {
             var runStats by remember { mutableStateOf(RunStats()) }
             var latencyHistoryMs by remember { mutableStateOf<List<Double>>(emptyList()) }
             var lastRunSummary by remember { mutableStateOf<String?>(null) }
+            // Updated on every reading regardless of liveReadoutEnabled — a plain write nothing
+            // reads during composition, so it costs nothing until Stop reveals it below.
+            val lastReading = remember { mutableStateOf<StrobeReading?>(null) }
             val systemDarkTheme = isSystemInDarkTheme()
             var isDarkTheme by rememberSaveable { mutableStateOf(systemDarkTheme) }
             var permissionGranted by remember {
@@ -77,11 +80,17 @@ class MainActivity : ComponentActivity() {
                         cameraManager = cameraManager,
                         cameraId = id,
                         onReading = { reading ->
+                            // Always accumulate into the window/stats — Stop reveals these
+                            // regardless of the toggle. Only push to the live Compose state
+                            // (causing a recomposition) when the readout toggle is on; that's
+                            // the cost/benefit the toggle exists to let the user choose.
                             reading.measuredHz?.let { runStats.record(it) }
+                            reading.latencyHistoryNanos.takeIf { it.isNotEmpty() }
+                                ?.let { runStats.recordLatency(it.average() / 1_000_000.0) }
+                            lastReading.value = reading
                             if (liveReadoutEnabled) {
                                 measuredHz = reading.measuredHz
                                 jitterRangeHz = reading.jitterRangeHz
-                                latencyHistoryMs = reading.latencyHistoryNanos.map { it / 1_000_000.0 }
                             }
                         },
                         onError = {
@@ -153,6 +162,12 @@ class MainActivity : ComponentActivity() {
                             strobeEngine?.stop()
                             isRunning = false
                             setKeepScreenOn(false)
+                            // Reveal the final chart even if readout was off during the run.
+                            lastReading.value?.let { reading ->
+                                measuredHz = reading.measuredHz
+                                jitterRangeHz = reading.jitterRangeHz
+                                latencyHistoryMs = reading.latencyHistoryNanos.map { it / 1_000_000.0 }
+                            }
                             val targetHz = unitsHz + hundredthsHz / 100.0
                             lastRunSummary = buildString {
                                 append("Last run: ")
@@ -167,6 +182,7 @@ class MainActivity : ComponentActivity() {
                             runStats = RunStats()
                             latencyHistoryMs = emptyList()
                             lastRunSummary = null
+                            lastReading.value = null
                             strobeEngine?.start(TargetFrequency(unitsHz, hundredthsHz))
                             isRunning = true
                             setKeepScreenOn(true)

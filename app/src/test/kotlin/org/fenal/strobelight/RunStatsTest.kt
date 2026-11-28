@@ -15,6 +15,25 @@ class RunStatsTest {
         assertNull(stats.minimumHz)
         assertNull(stats.maximumHz)
         assertTrue(stats.history.isEmpty())
+        assertTrue(stats.latencyHistory.isEmpty())
+    }
+
+    @Test
+    fun `latency history keeps insertion order independently of measured_hz`() {
+        val stats = RunStats()
+        stats.recordLatency(1.5)
+        stats.recordLatency(2.5)
+        stats.recordLatency(3.5)
+        assertEquals(listOf(1.5, 2.5, 3.5), stats.latencyHistory)
+    }
+
+    @Test
+    fun `latency history is bounded to historySize`() {
+        val stats = RunStats(historySize = 2)
+        stats.recordLatency(1.0)
+        stats.recordLatency(2.0)
+        stats.recordLatency(3.0)
+        assertEquals(listOf(2.0, 3.0), stats.latencyHistory)
     }
 
     @Test

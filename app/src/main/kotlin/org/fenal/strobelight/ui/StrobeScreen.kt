@@ -82,7 +82,14 @@ fun StrobeScreen(
                 else -> {
                     val targetHz = state.unitsHz + state.hundredthsHz / 100.0
                     Text("Target: %.2f Hz".format(targetHz), style = MaterialTheme.typography.headlineSmall)
-                    if (state.liveReadoutEnabled) {
+                    // The readout toggle only gates live updates while the light is running
+                    // (on = updates each reading, off = placeholder, saving recomposition cost).
+                    // Once stopped, the full result is always shown — Stop is an unconditional
+                    // reveal, independent of what the toggle was set to during the run.
+                    if (state.isRunning && !state.liveReadoutEnabled) {
+                        Text("Measured: (shown after Stop)", style = MaterialTheme.typography.bodyMedium)
+                        Text("Jitter: (shown after Stop)", style = MaterialTheme.typography.bodySmall)
+                    } else {
                         Text(
                             state.measuredHz?.let { "Measured: %.2f Hz".format(it) } ?: "Measured: --",
                             style = MaterialTheme.typography.bodyMedium,
@@ -93,16 +100,19 @@ fun StrobeScreen(
                             state.jitterRangeHz?.let { "Jitter: %.2f–%.2f Hz".format(it.start, it.endInclusive) } ?: "Jitter: --",
                             style = MaterialTheme.typography.bodySmall,
                         )
-                        Text("Measured Hz (recent)", style = MaterialTheme.typography.labelSmall)
-                        Sparkline(state.recentHistory, modifier = Modifier.fillMaxWidth().height(48.dp))
-                        Text("Call latency ms (recent)", style = MaterialTheme.typography.labelSmall)
-                        Sparkline(state.latencyHistoryMs, modifier = Modifier.fillMaxWidth().height(32.dp))
-                    } else {
-                        Text("Measured: (readout paused)", style = MaterialTheme.typography.bodyMedium)
-                        Text("Jitter: (readout paused)", style = MaterialTheme.typography.bodySmall)
-                    }
-                    state.lastRunSummary?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall)
+                        // Charts are a post-run artifact only — drawing them live would
+                        // itself be compositing work competing with the strobe thread.
+                        if (!state.isRunning && state.recentHistory.size >= 2) {
+                            Text("Measured Hz (recent)", style = MaterialTheme.typography.labelSmall)
+                            Sparkline(state.recentHistory, modifier = Modifier.fillMaxWidth().height(48.dp))
+                            Text("Call latency ms (recent)", style = MaterialTheme.typography.labelSmall)
+                            Sparkline(state.latencyHistoryMs, modifier = Modifier.fillMaxWidth().height(32.dp))
+                        }
+                        if (!state.isRunning) {
+                            state.lastRunSummary?.let {
+                                Text(it, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                     }
                     if (state.cameraError) {
                         Text("Camera error — please try again.", style = MaterialTheme.typography.bodyMedium)

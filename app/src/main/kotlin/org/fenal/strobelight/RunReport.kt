@@ -16,5 +16,8 @@ fun formatRunReport(targetHz: Double, stats: RunStats): String {
     sb.appendLine()
     sb.appendLine("index,measured_hz")
     stats.history.forEachIndexed { i, v -> sb.appendLine("$i,${fixed2(v)}") }
+    sb.appendLine()
+    sb.appendLine("index,latency_ms")
+    stats.latencyHistory.forEachIndexed { i, v -> sb.appendLine("$i,${fixed2(v)}") }
     return sb.toString()
 }
