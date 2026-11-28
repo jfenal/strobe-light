@@ -14,7 +14,7 @@
 
 - New repo at `~/dev/gh/strobe-light`, standalone — no dependency on Simple-Commons, no jitpack.
 - `applicationId` / root package: `org.fenal.strobelight`.
-- `minSdk = 26`, `compileSdk = 36`, `targetSdk = 36`.
+- `minSdk = 26`, `compileSdk = 37`, `targetSdk = 37`.
 - Build tool versions: Gradle `9.9.3`, AGP `9.5.3` (built-in Kotlin, no separate `org.jetbrains.kotlin.android` plugin), Kotlin `2.4.21` via `org.jetbrains.kotlin.plugin.compose` for the Compose compiler, Compose BOM `androidx.compose:compose-bom:2026.11.01`, `androidx.activity:activity-compose:1.13.0`.
 - Local build environment: JDK 17 at `/tmp/jdk17`, Android SDK at `/tmp/android-sdk` (already has `platform-tools` and `build-tools;34.0.0`/`33.0.1`; this plan's Task 1 adds `platforms;android-36` and `build-tools;36.0.0`). `local.properties` must point `sdk.dir` at `/tmp/android-sdk`.
 - Verification commands used throughout: `JAVA_HOME=/tmp/jdk17 ./gradlew test --console=plain` (unit tests) and `JAVA_HOME=/tmp/jdk17 ./gradlew assembleDebug --console=plain` (full build).
@@ -80,7 +80,7 @@ git commit -m "chore: scaffold Gradle project"
 
 **Interfaces:** None consumed yet. Produces the `:app` module other tasks add to.
 
-- [ ] **Step 1: Write `app/build.gradle.kts`** — plugins `com.android.application` + `org.jetbrains.kotlin.plugin.compose`; `android { namespace = "org.fenal.strobelight"; compileSdk = 36; defaultConfig { applicationId = "org.fenal.strobelight"; minSdk = 26; targetSdk = 36; versionCode = 1; versionName = "1.0" }; buildFeatures { compose = true } }`; dependencies: `implementation(platform(libs.compose.bom))`, `implementation(libs.compose.ui)`, `implementation(libs.compose.material3)`, `implementation(libs.compose.ui.tooling.preview)`, `implementation(libs.activity.compose)`, `implementation(libs.core.ktx)`, `testImplementation(libs.junit)`.
+- [ ] **Step 1: Write `app/build.gradle.kts`** — plugins `com.android.application` + `org.jetbrains.kotlin.plugin.compose`; `android { namespace = "org.fenal.strobelight"; compileSdk = 37; defaultConfig { applicationId = "org.fenal.strobelight"; minSdk = 26; targetSdk = 37; versionCode = 1; versionName = "1.0" }; buildFeatures { compose = true } }`; dependencies: `implementation(platform(libs.compose.bom))`, `implementation(libs.compose.ui)`, `implementation(libs.compose.material3)`, `implementation(libs.compose.ui.tooling.preview)`, `implementation(libs.activity.compose)`, `implementation(libs.core.ktx)`, `testImplementation(libs.junit)`.
 - [ ] **Step 2: Write `AndroidManifest.xml`** — `<uses-permission android:name="android.permission.CAMERA"/>`, `<uses-feature android:name="android.hardware.camera.flash" android:required="false"/>`, single `<activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">` with the launcher intent-filter.
 - [ ] **Step 3: Write the placeholder `MainActivity.kt`**
 - [ ] **Step 4: Write `strings.xml`** with `app_name = "Strobe Light"`
