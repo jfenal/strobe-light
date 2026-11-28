@@ -1,0 +1,98 @@
+package org.fenal.strobelight.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import org.fenal.strobelight.StrobeUiState
+import org.fenal.strobelight.ui.theme.StrobeLightTheme
+
+@Composable
+fun StrobeScreen(
+    state: StrobeUiState,
+    onUnitsChange: (Int) -> Unit,
+    onHundredthsChange: (Int) -> Unit,
+    onStartStopClick: () -> Unit,
+    onRequestPermission: () -> Unit,
+) {
+    Surface(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            when {
+                !state.permissionGranted -> {
+                    Text("Strobe Light needs camera permission to control the flash.")
+                    Button(onClick = onRequestPermission) {
+                        Text("Grant camera permission")
+                    }
+                }
+
+                !state.torchAvailable -> {
+                    Text("This device has no flash.")
+                }
+
+                else -> {
+                    val targetHz = state.unitsHz + state.hundredthsHz / 100.0
+                    Text("Target: %.2f Hz".format(targetHz), style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        state.measuredHz?.let { "Measured: %.2f Hz".format(it) } ?: "Measured: --",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+
+                    Text("Whole Hz: ${state.unitsHz}")
+                    Slider(
+                        value = state.unitsHz.toFloat(),
+                        onValueChange = { onUnitsChange(it.toInt()) },
+                        valueRange = 1f..100f,
+                        steps = 98,
+                    )
+
+                    Text("Hundredths of Hz: ${state.hundredthsHz}")
+                    Slider(
+                        value = state.hundredthsHz.toFloat(),
+                        onValueChange = { onHundredthsChange(it.toInt()) },
+                        valueRange = 0f..99f,
+                        steps = 98,
+                    )
+
+                    Button(onClick = onStartStopClick) {
+                        Text(if (state.isRunning) "Stop" else "Start")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun StrobeScreenPreview() {
+    StrobeLightTheme {
+        StrobeScreen(
+            state = StrobeUiState(
+                unitsHz = 50,
+                hundredthsHz = 0,
+                measuredHz = 49.8,
+                isRunning = true,
+                permissionGranted = true,
+                torchAvailable = true,
+            ),
+            onUnitsChange = {},
+            onHundredthsChange = {},
+            onStartStopClick = {},
+            onRequestPermission = {},
+        )
+    }
+}
