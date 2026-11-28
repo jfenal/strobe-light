@@ -47,6 +47,31 @@ tightest control, consistent with the standalone accuracy comparison earlier
 in this project's testing (S21 had the lowest standard deviation and smallest
 worst-case deviation of the three devices tested there too).
 
+## With outliers trimmed
+
+Dropping the single highest and lowest reading from each device's 50-sample
+window (~5% of the data) doesn't change the latency ranking, but it flips the
+accuracy picture:
+
+| Device | trimmed latency mean | trimmed latency stdev | trimmed \|avg Hz − 50\| | trimmed Hz stdev |
+|---|---|---|---|---|
+| S24 | **5.02 ms** | 0.68 | 0.33 | 1.51 |
+| S21 | 5.38 ms | **0.26** | 0.30 | 0.60 |
+| BV9900 Pro | 6.24 ms | 0.41 | **0.09** | **0.30** |
+
+- **Latency ranking is unchanged**: S24 lowest, BV9900 Pro still clearly
+  worst — the gap isn't an artifact of outliers.
+- **Accuracy flips**: once the one-off excursions are removed, the
+  **BV9900 Pro is actually the most accurate and most consistent on
+  frequency** (0.09 Hz off target, tightest spread) — its raw, untrimmed
+  numbers looked mediocre specifically because of outliers, not its typical
+  behavior. S24 remains the noisiest on accuracy even after trimming.
+
+No device wins on every axis: S24 for raw latency, S21 for latency
+*consistency*, BV9900 Pro for accuracy once outliers are set aside. If the
+goal is steady, surprise-free behavior overall, **S21** is the only device
+that isn't the worst performer on any single metric here.
+
 ## Reproducing
 
 ```bash
