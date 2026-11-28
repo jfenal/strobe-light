@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,10 +46,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             var unitsHz by rememberSaveable { mutableStateOf(50) }
             var hundredthsHz by rememberSaveable { mutableStateOf(0) }
+            var frequencyText by rememberSaveable { mutableStateOf("50.00") }
             var measuredHz by remember { mutableStateOf<Double?>(null) }
             var jitterRangeHz by remember { mutableStateOf<ClosedFloatingPointRange<Double>?>(null) }
             var isRunning by remember { mutableStateOf(false) }
             var cameraError by remember { mutableStateOf(false) }
+            val systemDarkTheme = isSystemInDarkTheme()
+            var isDarkTheme by rememberSaveable { mutableStateOf(systemDarkTheme) }
             var permissionGranted by remember {
                 mutableStateOf(
                     ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -98,25 +102,37 @@ class MainActivity : ComponentActivity() {
                 onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
             }
 
-            StrobeLightTheme {
+            StrobeLightTheme(darkTheme = isDarkTheme) {
                 StrobeScreen(
                     state = StrobeUiState(
                         unitsHz = unitsHz,
                         hundredthsHz = hundredthsHz,
+                        frequencyText = frequencyText,
                         measuredHz = measuredHz,
                         jitterRangeHz = jitterRangeHz,
                         isRunning = isRunning,
                         permissionGranted = permissionGranted,
                         torchAvailable = cameraId != null,
                         cameraError = cameraError,
+                        isDarkTheme = isDarkTheme,
                     ),
                     onUnitsChange = { newUnits ->
                         unitsHz = newUnits
+                        frequencyText = "%d.%02d".format(newUnits, hundredthsHz)
                         if (isRunning) strobeEngine?.retarget(TargetFrequency(newUnits, hundredthsHz))
                     },
                     onHundredthsChange = { newHundredths ->
                         hundredthsHz = newHundredths
+                        frequencyText = "%d.%02d".format(unitsHz, newHundredths)
                         if (isRunning) strobeEngine?.retarget(TargetFrequency(unitsHz, newHundredths))
+                    },
+                    onFrequencyTextChange = { newText ->
+                        frequencyText = newText
+                        parseFrequencyInput(newText)?.let { parsed ->
+                            unitsHz = parsed.unitsHz
+                            hundredthsHz = parsed.hundredthsHz
+                            if (isRunning) strobeEngine?.retarget(parsed)
+                        }
                     },
                     onStartStopClick = {
                         if (isRunning) {
@@ -131,6 +147,7 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                    onToggleTheme = { isDarkTheme = !isDarkTheme },
                 )
             }
         }

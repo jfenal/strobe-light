@@ -2,16 +2,22 @@ package org.fenal.strobelight.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -35,8 +41,10 @@ fun StrobeScreen(
     state: StrobeUiState,
     onUnitsChange: (Int) -> Unit,
     onHundredthsChange: (Int) -> Unit,
+    onFrequencyTextChange: (String) -> Unit,
     onStartStopClick: () -> Unit,
     onRequestPermission: () -> Unit,
+    onToggleTheme: () -> Unit,
 ) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -45,6 +53,12 @@ fun StrobeScreen(
                 .padding(24.dp),
             verticalArrangement = Arrangement.Center,
         ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onToggleTheme) {
+                    Text(if (state.isDarkTheme) "☀️ Day" else "🌙 Night")
+                }
+            }
+
             when {
                 !state.permissionGranted -> {
                     Text("Strobe Light needs camera permission to control the flash.")
@@ -73,6 +87,14 @@ fun StrobeScreen(
                     if (state.cameraError) {
                         Text("Camera error — please try again.", style = MaterialTheme.typography.bodyMedium)
                     }
+
+                    OutlinedTextField(
+                        value = state.frequencyText,
+                        onValueChange = onFrequencyTextChange,
+                        label = { Text("Frequency (Hz)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                    )
 
                     Text("Whole Hz: ${state.unitsHz}")
                     Slider(
@@ -107,17 +129,21 @@ private fun StrobeScreenPreview() {
             state = StrobeUiState(
                 unitsHz = 50,
                 hundredthsHz = 0,
+                frequencyText = "50.00",
                 measuredHz = 49.8,
                 jitterRangeHz = 48.9..50.6,
                 isRunning = true,
                 permissionGranted = true,
                 torchAvailable = true,
                 cameraError = false,
+                isDarkTheme = false,
             ),
             onUnitsChange = {},
             onHundredthsChange = {},
+            onFrequencyTextChange = {},
             onStartStopClick = {},
             onRequestPermission = {},
+            onToggleTheme = {},
         )
     }
 }
