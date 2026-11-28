@@ -57,3 +57,7 @@ is covered by JVM unit tests (`./gradlew test`). Actual torch timing is
 hardware-dependent and varies noticeably between devices, so real validation
 needs a physical device — the sparkline charts and persisted CSV reports exist
 specifically to make that comparison possible.
+
+## License
+
+[MIT](LICENSE)
