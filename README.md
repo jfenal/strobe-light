@@ -1,8 +1,9 @@
 # Strobe Light
 
 A minimal Android app that blinks the camera torch at a precise, tunable
-frequency — built for 50 Hz / 60 Hz mains-sync use cases (and anything else
-from 1.00 to 100.99 Hz).
+frequency — built to check turntable speed against a strobe disc under mains
+light (50 Hz / 60 Hz, or 25/33⅓/45/78-derived rates), and anything else from
+1.00 to 100.99 Hz.
 
 The interesting part isn't the UI, it's the scheduling: `CameraManager.setTorchMode`
 has real, variable latency, so a naive fixed-interval sleep loop drifts off target.

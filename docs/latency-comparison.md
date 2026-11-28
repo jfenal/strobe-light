@@ -78,9 +78,19 @@ the target line almost perfectly once its one outlier is gone, while S24
 (orange) keeps swinging widely even with its two worst points removed.)
 
 No device wins on every axis: S24 for raw latency, S21 for latency
-*consistency*, BV9900 Pro for accuracy once outliers are set aside. If the
-goal is steady, surprise-free behavior overall, **S21** is the only device
-that isn't the worst performer on any single metric here.
+*consistency*, BV9900 Pro for accuracy once outliers are set aside.
+
+That last point matters more than it might look for this app's actual use
+case: checking turntable speed against a strobe disc under the light. That
+doesn't need a glitch-free *run* — it needs a few consecutive glitch-free
+*seconds* for the eye to read the disc as stationary or drifting, and the
+BV9900 Pro's hiccups are brief (~1s, every ~10s per the earlier per-device
+chart) with long clean stretches in between. For that use, the BV9900 Pro's
+better steady-state accuracy (0.09 Hz off vs 0.30/0.33) is arguably the more
+decisive number here, not its worse worst-case or higher raw latency — both
+of which a turntable user would simply wait out. S21 stays the pick if what
+you need is predictable behavior over an entire run with no exceptions
+tolerated at all.
 
 ## Reproducing
 
