@@ -67,6 +67,16 @@ accuracy picture:
   numbers looked mediocre specifically because of outliers, not its typical
   behavior. S24 remains the noisiest on accuracy even after trimming.
 
+![Latency overlay, trimmed](charts/latency-overlay-trimmed.png)
+
+![Measured Hz overlay, trimmed](charts/measured-hz-overlay-trimmed.png)
+
+(Gaps in each line mark the trimmed point(s) for that device — only ~1 point
+per end per device with n=50, so the latency chart barely changes shape, but
+the frequency chart makes the accuracy flip obvious: BV9900 Pro (green) hugs
+the target line almost perfectly once its one outlier is gone, while S24
+(orange) keeps swinging widely even with its two worst points removed.)
+
 No device wins on every axis: S24 for raw latency, S21 for latency
 *consistency*, BV9900 Pro for accuracy once outliers are set aside. If the
 goal is steady, surprise-free behavior overall, **S21** is the only device

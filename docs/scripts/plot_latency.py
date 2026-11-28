@@ -42,6 +42,16 @@ def load(path: Path) -> tuple[list[float], list[float]]:
     return parse_section(text, "index,measured_hz"), parse_section(text, "index,latency_ms")
 
 
+def trim_extremes(values: list[float], frac: float = 0.025) -> list[float]:
+    """Blank out (as NaN, so the line shows a gap) the highest/lowest ~frac*2
+    of readings by value, keeping every other point at its original index so
+    the trimmed chart stays time-aligned with the untrimmed one."""
+    n_trim = max(1, round(len(values) * frac))
+    order = sorted(range(len(values)), key=lambda i: values[i])
+    drop = set(order[:n_trim]) | set(order[-n_trim:])
+    return [float("nan") if i in drop else v for i, v in enumerate(values)]
+
+
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     datasets = {}
@@ -85,6 +95,30 @@ def main() -> None:
     fig3.tight_layout()
     fig3.savefig(OUT_DIR / "measured-hz-overlay.png", dpi=150)
     print(f"wrote {OUT_DIR / 'measured-hz-overlay.png'}")
+
+    fig4, ax4 = plt.subplots(figsize=(8, 4.5))
+    for label, (_, latency) in datasets.items():
+        ax4.plot(trim_extremes(latency), label=label, linewidth=1.2, marker="o", markersize=3)
+    ax4.set_title("Call latency — overlay, top/bottom ~2.5% per device trimmed")
+    ax4.set_xlabel("reading index (most recent readings of the run)")
+    ax4.set_ylabel("latency (ms)")
+    ax4.set_ylim(bottom=0)
+    ax4.legend()
+    fig4.tight_layout()
+    fig4.savefig(OUT_DIR / "latency-overlay-trimmed.png", dpi=150)
+    print(f"wrote {OUT_DIR / 'latency-overlay-trimmed.png'}")
+
+    fig5, ax5 = plt.subplots(figsize=(8, 4.5))
+    for label, (hz, _) in datasets.items():
+        ax5.plot(trim_extremes(hz), label=label, linewidth=1.2, marker="o", markersize=3)
+    ax5.axhline(50.0, color="black", linewidth=0.8, linestyle="--", label="target (50 Hz)")
+    ax5.set_title("Measured frequency — overlay, top/bottom ~2.5% per device trimmed")
+    ax5.set_xlabel("reading index (most recent readings of the run)")
+    ax5.set_ylabel("measured Hz")
+    ax5.legend()
+    fig5.tight_layout()
+    fig5.savefig(OUT_DIR / "measured-hz-overlay-trimmed.png", dpi=150)
+    print(f"wrote {OUT_DIR / 'measured-hz-overlay-trimmed.png'}")
 
 
 if __name__ == "__main__":
