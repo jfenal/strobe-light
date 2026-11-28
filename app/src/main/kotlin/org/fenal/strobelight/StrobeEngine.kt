@@ -77,7 +77,7 @@ class StrobeEngine(
                 return
             }
             val now = System.nanoTime()
-            latencyPredictor.record(now - onCallStart)
+            latencyPredictor.record(atNanos = now, latencyNanos = now - onCallStart)
             tracker.recordCycleStart(now)
             if (now - lastUiUpdateNanos >= uiUpdateIntervalNanos) {
                 lastUiUpdateNanos = now
@@ -92,7 +92,7 @@ class StrobeEngine(
                 return
             }
             val offNow = System.nanoTime()
-            latencyPredictor.record(offNow - offCallStart)
+            latencyPredictor.record(atNanos = offNow, latencyNanos = offNow - offCallStart)
             sleepUntil(anchor.next(offNow) - correctionNanos(latencyPredictor.predictedNanos(), latencyPredictor.confidence(), appliedHalfPeriodNanos))
         }
 
