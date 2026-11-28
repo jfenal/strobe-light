@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import org.fenal.strobelight.StrobeUiState
 import org.fenal.strobelight.ui.theme.StrobeLightTheme
 
@@ -50,11 +51,18 @@ fun StrobeScreen(
                         state.measuredHz?.let { "Measured: %.2f Hz".format(it) } ?: "Measured: --",
                         style = MaterialTheme.typography.bodyMedium,
                     )
+                    Text(
+                        state.jitterRangeHz?.let { "Jitter: %.2f–%.2f Hz".format(it.start, it.endInclusive) } ?: "Jitter: --",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (state.cameraError) {
+                        Text("Camera error — please try again.", style = MaterialTheme.typography.bodyMedium)
+                    }
 
                     Text("Whole Hz: ${state.unitsHz}")
                     Slider(
                         value = state.unitsHz.toFloat(),
-                        onValueChange = { onUnitsChange(it.toInt()) },
+                        onValueChange = { onUnitsChange(it.roundToInt()) },
                         valueRange = 1f..100f,
                         steps = 98,
                     )
@@ -62,7 +70,7 @@ fun StrobeScreen(
                     Text("Hundredths of Hz: ${state.hundredthsHz}")
                     Slider(
                         value = state.hundredthsHz.toFloat(),
-                        onValueChange = { onHundredthsChange(it.toInt()) },
+                        onValueChange = { onHundredthsChange(it.roundToInt()) },
                         valueRange = 0f..99f,
                         steps = 98,
                     )
@@ -85,9 +93,11 @@ private fun StrobeScreenPreview() {
                 unitsHz = 50,
                 hundredthsHz = 0,
                 measuredHz = 49.8,
+                jitterRangeHz = 48.9..50.6,
                 isRunning = true,
                 permissionGranted = true,
                 torchAvailable = true,
+                cameraError = false,
             ),
             onUnitsChange = {},
             onHundredthsChange = {},

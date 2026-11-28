@@ -31,4 +31,36 @@ class MeasuredFrequencyTrackerTest {
         tracker.recordCycleStart(140_000_000L)
         assertEquals(10.0, tracker.measuredHz()!!, 0.001)
     }
+
+    @Test
+    fun `fewer than two intervals yields no jitter range`() {
+        val tracker = MeasuredFrequencyTracker()
+        assertNull(tracker.jitterRangeHz())
+        tracker.recordCycleStart(0L)
+        assertNull(tracker.jitterRangeHz())
+        tracker.recordCycleStart(20_000_000L)
+        assertNull(tracker.jitterRangeHz())
+    }
+
+    @Test
+    fun `jitter range reflects the spread between fastest and slowest interval`() {
+        val tracker = MeasuredFrequencyTracker()
+        tracker.recordCycleStart(0L)
+        tracker.recordCycleStart(18_000_000L)
+        tracker.recordCycleStart(40_000_000L)
+        val range = tracker.jitterRangeHz()!!
+        assertEquals(45.45, range.start, 0.01)
+        assertEquals(55.56, range.endInclusive, 0.01)
+    }
+
+    @Test
+    fun `uniform intervals produce a zero-width jitter range`() {
+        val tracker = MeasuredFrequencyTracker()
+        tracker.recordCycleStart(0L)
+        tracker.recordCycleStart(20_000_000L)
+        tracker.recordCycleStart(40_000_000L)
+        val range = tracker.jitterRangeHz()!!
+        assertEquals(50.0, range.start, 0.001)
+        assertEquals(50.0, range.endInclusive, 0.001)
+    }
 }

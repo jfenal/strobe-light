@@ -3,8 +3,9 @@ package org.fenal.strobelight
 class PhaseAnchor(startNanos: Long, private var halfPeriodNanos: Long) {
     private var currentDeadline: Long = startNanos
 
-    fun next(): Long {
-        currentDeadline += halfPeriodNanos
+    fun next(nowNanos: Long): Long {
+        val candidate = currentDeadline + halfPeriodNanos
+        currentDeadline = if (candidate < nowNanos) nowNanos + halfPeriodNanos else candidate
         return currentDeadline
     }
 

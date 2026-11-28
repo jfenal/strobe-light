@@ -2,9 +2,11 @@ package org.fenal.strobelight
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -15,15 +17,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import org.fenal.strobelight.ui.StrobeScreen
 import org.fenal.strobelight.ui.theme.StrobeLightTheme
 
 private fun findFlashCameraId(cameraManager: CameraManager): String? =
-    cameraManager.cameraIdList.firstOrNull { id ->
-        cameraManager.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+    try {
+        cameraManager.cameraIdList.firstOrNull { id ->
+            cameraManager.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+        }
+    } catch (e: CameraAccessException) {
+        null
     }
 
 class MainActivity : ComponentActivity() {
@@ -40,7 +46,9 @@ class MainActivity : ComponentActivity() {
             var unitsHz by rememberSaveable { mutableStateOf(50) }
             var hundredthsHz by rememberSaveable { mutableStateOf(0) }
             var measuredHz by remember { mutableStateOf<Double?>(null) }
+            var jitterRangeHz by remember { mutableStateOf<ClosedFloatingPointRange<Double>?>(null) }
             var isRunning by remember { mutableStateOf(false) }
+            var cameraError by remember { mutableStateOf(false) }
             var permissionGranted by remember {
                 mutableStateOf(
                     ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -55,7 +63,18 @@ class MainActivity : ComponentActivity() {
 
             val strobeEngine = remember(cameraId) {
                 cameraId?.let { id ->
-                    StrobeEngine(cameraManager, id) { measuredHz = it }
+                    StrobeEngine(
+                        cameraManager = cameraManager,
+                        cameraId = id,
+                        onReading = { reading ->
+                            measuredHz = reading.measuredHz
+                            jitterRangeHz = reading.jitterRangeHz
+                        },
+                        onError = {
+                            cameraError = true
+                            isRunning = false
+                        },
+                    )
                 }
             }
             engine = strobeEngine
@@ -85,9 +104,11 @@ class MainActivity : ComponentActivity() {
                         unitsHz = unitsHz,
                         hundredthsHz = hundredthsHz,
                         measuredHz = measuredHz,
+                        jitterRangeHz = jitterRangeHz,
                         isRunning = isRunning,
                         permissionGranted = permissionGranted,
                         torchAvailable = cameraId != null,
+                        cameraError = cameraError,
                     ),
                     onUnitsChange = { newUnits ->
                         unitsHz = newUnits
@@ -101,9 +122,12 @@ class MainActivity : ComponentActivity() {
                         if (isRunning) {
                             strobeEngine?.stop()
                             isRunning = false
+                            setKeepScreenOn(false)
                         } else {
+                            cameraError = false
                             strobeEngine?.start(TargetFrequency(unitsHz, hundredthsHz))
                             isRunning = true
+                            setKeepScreenOn(true)
                         }
                     },
                     onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) },
@@ -112,9 +136,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun setKeepScreenOn(keepOn: Boolean) {
+        if (keepOn) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
     override fun onPause() {
         super.onPause()
-        engine?.stop()
-        isRunningState?.invoke(false)
+        if (engine?.isRunning == true) {
+            engine?.stop()
+            isRunningState?.invoke(false)
+            setKeepScreenOn(false)
+        }
     }
 }

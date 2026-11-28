@@ -4,7 +4,9 @@ data class StrobeUiState(
     val unitsHz: Int,
     val hundredthsHz: Int,
     val measuredHz: Double?,
+    val jitterRangeHz: ClosedFloatingPointRange<Double>?,
     val isRunning: Boolean,
     val permissionGranted: Boolean,
     val torchAvailable: Boolean,
+    val cameraError: Boolean,
 )
